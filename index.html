@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Pinyin Annotator</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1f1d1a;--mut:#6b675f;--bd:#d9d5cc;--card:#fff;--ac:#0f6e56;--n:#c2410c;--p:#15803d;--i:#7c3aed;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a1917;--fg:#ece9e2;--mut:#a39e93;--bd:#3a3732;--card:#24221f;--ac:#5dcaa5;--n:#fb923c;--p:#4ade80;--i:#a78bfa;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1a1917;--fg:#ece9e2;--mut:#a39e93;--bd:#3a3732;--card:#24221f;--ac:#5dcaa5;--n:#fb923c;--p:#4ade80;--i:#a78bfa;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 system-ui,-apple-system,"Segoe UI","PingFang SC","Noto Sans SC",sans-serif}
+main{max-width:1100px;margin:0 auto;padding:16px}
+h1{font-size:20px;font-weight:500;margin:4px 0 2px}
+.sub{color:var(--mut);margin:0 0 14px;font-size:13px}
+.grid{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:16px}
+@media(max-width:800px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:14px}
+h2{font-size:14px;font-weight:500;margin:0 0 8px}
+textarea{width:100%;box-sizing:border-box;height:130px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--fg);padding:8px;font:inherit}
+label{display:block;font-size:13px;margin:10px 0 2px}
+input[type=range]{width:100%}
+select,input[type=text]{width:100%;box-sizing:border-box;padding:6px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--fg);font:inherit}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row label{display:inline-flex;gap:6px;align-items:center;margin:6px 10px 0 0}
+button{background:var(--ac);color:var(--bg);border:0;border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer}
+button.g{background:transparent;color:var(--fg);border:1px solid var(--bd)}
+.v{float:right;color:var(--mut)}
+#out{font-family:"Songti SC","Noto Serif SC",serif;font-size:19px;line-height:2.4;max-height:70vh;overflow:auto}
+#out p{margin:0 0 .6em;text-indent:2em}
+ruby rt{font-size:.5em;color:var(--mut);font-family:system-ui,sans-serif}
+.c{cursor:pointer;border-radius:3px}.c:hover{background:var(--bd)}
+.n{background:color-mix(in srgb,var(--n) 18%,transparent);border-bottom:2px solid var(--n)}
+.p{background:color-mix(in srgb,var(--p) 18%,transparent);border-bottom:2px dotted var(--p)}
+.i{background:color-mix(in srgb,var(--i) 18%,transparent);border-bottom:2px wavy var(--i)}
+.st{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;font-size:13px}
+.st b{display:block;font-size:18px;font-weight:500}
+.msg{color:var(--mut);font-size:13px;margin-top:6px}
+</style></head>
+<body><main>
+<h1>Pinyin Annotator</h1>
+<p class="sub">Version 0.1 · Paste text or load an EPUB · Meaning-first selection · Click any character in the preview to add or remove its pinyin</p>
+<div class="grid"><div>
+<div class="card"><h2>1. Input</h2>
+<textarea id="src" placeholder="Paste Chinese text here…">冬天的清晨，小露茜走进了老教授家里的大衣橱。她在雪地里遇见了一位长着山羊腿的农牧之神，名叫丰讷。孩子们听天由命，决定一起去伦敦附近探险。</textarea>
+<div class="row" style="margin-top:8px"><input type="file" id="file" accept=".epub,.txt"></div>
+<div class="msg" id="msg"></div></div>
+<div class="card"><h2>2. Selection</h2>
+<label>Share of characters to annotate <span class="v" id="pv">30%</span></label><input type="range" id="pct" min="0" max="100" value="30">
+<label>Count the share by</label><select id="basis"><option value="d">Distinct characters</option><option value="o">All occurrences</option></select></div>
+<div class="card"><h2>3. Colour marks</h2><div class="row">
+<label><input type="checkbox" id="mn" checked><span style="color:var(--n)">Names</span></label>
+<label><input type="checkbox" id="mp" checked><span style="color:var(--p)">Places</span></label>
+<label><input type="checkbox" id="mi" checked><span style="color:var(--i)">Idioms</span></label></div></div>
+<div class="card"><h2>4. Export</h2><label>Title</label><input type="text" id="title" value="Annotated text">
+<div class="row" style="margin-top:10px"><button id="exp">Download EPUB</button><button class="g" id="rst">Reset manual edits</button></div>
+<div class="msg" id="emsg"></div></div>
+</div><div>
+<div class="card"><h2>Statistics</h2><div class="st" id="st"></div></div>
+<div class="card"><h2>Preview</h2><div id="out"></div></div>
+</div></div></main>
+<script src="https://cdn.jsdelivr.net/npm/pinyin-pro@3.19.6/dist/index.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const HZ=/[\u4e00-\u9fff]/,MAX=30000;
+const COMMON="的一是不了在人有我他这个们中来上大为和国地到以说时要就出会可也你对生能而子那得于着下自之年过发后作里用道行所然家种事成方多经么当起与好看学进同工她都两民十从想心现关还因手问开见力头面日只最外无把此点等实天体正使情理新意者法已长前分吧话几次什但被其向明合又高公将本相部业定常东并别很内样总全信气走身女马先口知世路比第少白每加老回度才位机再金谁听带活王山四更真给间名";
+const TR=new Set([..."彼得苏珊爱德蒙露茜玛卡蕾蒂薇格丽特蓓艾丰讷约翰汤姆杰克莉安娜斯尔森顿"]);
+const IDI="老态龙钟 听天由命 东拉西扯 鸡皮疙瘩 不知不觉 一模一样 兴高采烈 目瞪口呆 大吃一惊 小心翼翼 迫不及待 自言自语 若无其事 一言不发 全神贯注 惊慌失措 莫名其妙 无精打采 理所当然 垂头丧气 异口同声 一目了然 千方百计 恍然大悟".split(" ");
+const PLC="古罗马 罗马 伦敦 英国 英格兰 纳尼亚 巴黎 中国 北京 上海 美国 法国 德国 日本 纽约 非洲 欧洲 亚洲".split(" ");
+let P=[],R=[],M={},ON=new Set(),OV=new Map(),DEF={},timer;
+function mark(p){const k=Array(p.length).fill(''),s=Array(p.length).fill(-1);let id=0;
+const put=(a,b,t)=>{if(k[a])return;for(let x=a;x<b;x++){k[x]=t;s[x]=id}id++};
+IDI.forEach(w=>{let i=-1;while((i=p.indexOf(w,i+1))>=0)put(i,i+w.length,'i')});
+PLC.forEach(w=>{let i=-1;while((i=p.indexOf(w,i+1))>=0)put(i,i+w.length,'p')});
+for(let i=0;i<p.length;){let j=i;while(j<p.length&&TR.has(p[j]))j++;
+if(j-i>=2&&[...p.slice(i,j)].some(c=>COMMON.indexOf(c)<0))put(i,j,'n');i=Math.max(j,i+1)}
+return{k,s}}
+function reading(ch){return DEF[ch]||(DEF[ch]=pinyinPro.pinyin(ch,{toneType:'symbol'}))}
+function analyze(){
+let t=$('src').value;$('msg').textContent='';
+if(t.length>MAX){t=t.slice(0,MAX);$('msg').textContent='Long text: only the first '+MAX+' characters are processed in this version.'}
+P=t.split(/\n+/).map(s=>s.trim()).filter(Boolean);OV.clear();R=[];M={};const cnt={};
+P.forEach((p,pi)=>{const ctx=pinyinPro.pinyin(p,{toneType:'symbol',type:'array'});const {k,s}=mark(p);
+for(let i=0;i<p.length;i++){const ch=p[i];if(!HZ.test(ch))continue;cnt[ch]=(cnt[ch]||0)+1;
+R.push({ch,key:pi+':'+i,py:ctx[i],kind:k[i],sid:k[i]?pi+':'+s[i]:''})}});
+const N=COMMON.length;
+R.forEach(r=>{const c=cnt[r.ch];
+r.m=r.kind?1:(r.py!==reading(r.ch)?0.9:(c>=3?0.1+0.3*Math.min(c/6,1):0.05));
+const x=COMMON.indexOf(r.ch);r.d=x<0?1:0.8*Math.log(1+x)/Math.log(1+N);M[r.key]=r});
+select()}
+function select(){
+const pct=$('pct').value/100,wm=0.65;ON=new Set();
+R.forEach(r=>r.s=wm*r.m+(1-wm)*r.d);
+if($('basis').value==='d'){const best={};R.forEach(r=>best[r.ch]=Math.max(best[r.ch]||0,r.s));
+const arr=Object.keys(best).sort((a,b)=>best[b]-best[a]);const set=new Set(arr.slice(0,Math.round(arr.length*pct)));
+R.forEach(r=>set.has(r.ch)&&ON.add(r.key))}
+else[...R].sort((a,b)=>b.s-a.s).slice(0,Math.round(R.length*pct)).forEach(r=>ON.add(r.key));
+const hit=new Set();R.forEach(r=>r.sid&&ON.has(r.key)&&hit.add(r.sid));
+R.forEach(r=>r.sid&&hit.has(r.sid)&&ON.add(r.key));
+OV.forEach((v,k)=>v?ON.add(k):ON.delete(k));
+render()}
+function build(epub){return P.map((p,pi)=>{let o='';
+for(let i=0;i<p.length;i++){const ch=p[i],r=M[pi+':'+i];
+if(!r){o+=esc(ch);continue}
+const on=ON.has(r.key),cl=r.kind&&$('m'+(r.kind==='n'?'n':r.kind==='p'?'p':'i')).checked?r.kind:'';
+const inner=on?'<ruby>'+ch+'<rt>'+r.py+'</rt></ruby>':ch;
+o+=epub?(cl?'<span class="'+cl+'">'+inner+'</span>':inner):'<span class="c '+cl+'" data-k="'+r.key+'">'+inner+'</span>'}
+return '<p>'+o+'</p>'}).join('')}
+function render(){
+$('pv').textContent=$('pct').value+'%';
+$('out').innerHTML=build(false);
+const dist=new Set(R.map(r=>r.ch)).size,da=new Set([...ON].map(k=>M[k].ch)).size,sp={n:new Set(),p:new Set(),i:new Set()};
+R.forEach(r=>r.kind&&sp[r.kind].add(r.sid));
+$('st').innerHTML=[['Annotated',ON.size+' / '+R.length],['Share (all)',R.length?(100*ON.size/R.length).toFixed(1)+'%':'0%'],['Distinct',da+' / '+dist],['Share (distinct)',dist?(100*da/dist).toFixed(1)+'%':'0%'],['Names / places / idioms',sp.n.size+' / '+sp.p.size+' / '+sp.i.size],['Manual edits',OV.size]].map(a=>'<div>'+a[0]+'<b>'+a[1]+'</b></div>').join('')}
+function later(){clearTimeout(timer);timer=setTimeout(analyze,250)}
+$('src').oninput=later;
+['pct','basis'].forEach(id=>$(id).oninput=select);
+['mn','mp','mi'].forEach(id=>$(id).onchange=render);
+$('rst').onclick=()=>{OV.clear();select()};
+$('out').onclick=e=>{const el=e.target.closest('[data-k]');if(!el)return;const k=el.dataset.k;OV.set(k,!ON.has(k));select()};
+$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('msg').textContent='Reading…';
+try{if(/\.epub$/i.test(f.name)){const z=await JSZip.loadAsync(f),dp=new DOMParser();
+const cx=dp.parseFromString(await z.file('META-INF/container.xml').async('string'),'text/xml');
+const op=cx.querySelector('rootfile').getAttribute('full-path');
+const od=dp.parseFromString(await z.file(op).async('string'),'text/xml');
+const base=op.replace(/[^/]*$/,'');const man={};
+od.querySelectorAll('manifest > item').forEach(it=>man[it.getAttribute('id')]=it.getAttribute('href'));
+const txt=[];
+for(const ir of od.querySelectorAll('spine > itemref')){const h=man[ir.getAttribute('idref')];if(!h)continue;
+const zf=z.file(decodeURI(base+h));if(!zf)continue;
+dp.parseFromString(await zf.async('string'),'text/html').querySelectorAll('p,h1,h2,h3,h4,h5,h6').forEach(n=>{const s=n.textContent.trim();if(s)txt.push(s)})}
+const ti=od.getElementsByTagName('dc:title')[0];
+$('title').value=(ti&&ti.textContent.trim()||f.name.replace(/\.epub$/i,''))+' (pinyin)';
+$('src').value=txt.join('\n')}else{$('src').value=await f.text();$('title').value=f.name.replace(/\.\w+$/,'')+' (pinyin)'}
+analyze()}catch(err){$('msg').textContent='Could not read this file: '+err.message}};
+$('exp').onclick=async()=>{const em=$('emsg');em.textContent='';
+if(!R.length){em.textContent='Nothing to export yet.';return}
+const dl=await claude.use('downloads').catch(()=>null);
+if(!dl){em.textContent='Saving files is not available in this view. Open the page in claude.ai.';return}
+const ti=esc($('title').value||'Annotated text'),id='urn:uuid:'+(crypto.randomUUID?crypto.randomUUID():Date.now());
+const z=new JSZip();z.file('mimetype','application/epub+zip',{compression:'STORE'});
+z.file('META-INF/container.xml','<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>');
+z.file('OEBPS/content.opf','<?xml version="1.0" encoding="utf-8"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="b" xml:lang="zh-CN"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="b">'+id+'</dc:identifier><dc:title>'+ti+'</dc:title><dc:language>zh-CN</dc:language><meta property="dcterms:modified">'+new Date().toISOString().replace(/\.\d+Z/,'Z')+'</meta></metadata><manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="c" href="c.xhtml" media-type="application/xhtml+xml"/><item id="s" href="s.css" media-type="text/css"/></manifest><spine><itemref idref="c"/></spine></package>');
+const hd='<?xml version="1.0" encoding="utf-8"?><!DOCTYPE html><html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="zh-CN" lang="zh-CN"><head><meta charset="utf-8"/><title>'+ti+'</title><link rel="stylesheet" type="text/css" href="s.css"/></head><body>';
+z.file('OEBPS/nav.xhtml',hd+'<nav epub:type="toc"><ol><li><a href="c.xhtml">'+ti+'</a></li></ol></nav></body></html>');
+z.file('OEBPS/c.xhtml',hd+'<h1>'+ti+'</h1>'+build(true)+'</body></html>');
+z.file('OEBPS/s.css','body{line-height:2.3;margin:5%}h1{text-align:center;font-size:1.4em}p{text-indent:2em;margin:0 0 .8em}ruby rt{font-size:.5em;color:#777}.n{border-bottom:2px solid #c2410c}.p{border-bottom:2px dotted #15803d}.i{border-bottom:2px wavy #7c3aed}');
+try{await dl.save({filename:(($('title').value||'annotated').replace(/[\\/:*?"<>|\s]+/g,'_')).slice(0,60)+'.epub',data:await z.generateAsync({type:'uint8array',mimeType:'application/epub+zip'})});em.textContent='EPUB ready.'}
+catch(err){em.textContent=err&&err.code==='declined'?'Save cancelled.':'Could not save: '+((err&&err.message)||err)}};
+if(window.pinyinPro&&window.JSZip)analyze();else $('msg').textContent='Libraries failed to load. Check your connection and reload.';
+</script></body></html>
