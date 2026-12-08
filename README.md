@@ -110,3 +110,5 @@ Pinyin Annotator fügt ausgewählten chinesischen Zeichen Pinyin hinzu. Die Ausw
 ### Hinweise zum Download
 
 Im Browser Downloads für diese Seite erlauben. Wenn die Export-Schaltfläche die Datei nicht speichern kann, die Seite in einem normalen Browser-Tab öffnen statt in einer eingeschränkten eingebetteten Vorschau.
+
+© 2026 Ying Wang，保留所有权利。欢迎通过网页使用此工具。
